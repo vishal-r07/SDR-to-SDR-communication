@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NI USRP-2900 Wireless Link Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-alt: #172033;
+      --border: #243047;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+    .title h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .title p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .badge.offline {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .metric-value {
+      margin-top: 4px;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input[type="number"], input[type="text"], textarea {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    .preset-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent-dark);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent); color: #082f49; }
+    button.preset.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      min-height: 430px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .compose {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+      font-family: inherit;
+    }
+    .compose-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .log-list {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg-item {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .msg-item.rx {
+      border-left: 3px solid var(--green);
+    }
+    .msg-item.tx {
+      border-left: 3px solid var(--accent);
+    }
+    .msg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .msg-body {
+      font-size: 14px;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .tag {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--green);
+    }
+    .warn-note {
+      font-size: 12px;
+      color: var(--amber);
+      margin-top: 8px;
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 28px 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <h1>NI USRP-2900 Wireless Link Dashboard</h1>
+        <p id="radioInfo">Connecting to USRP-2900 hardware...</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button id="clearBtn">Clear Logs</button>
+        <div id="statusBadge" class="badge offline"><span class="dot"></span><span id="statusText">STARTING</span></div>
+      </div>
+    </header>
+
+    <section class="metrics">
+      <div class="metric-card">
+        <div class="metric-label">Frequency</div>
+        <div class="metric-value" id="mFreq">-- MHz</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Sent / Received</div>
+        <div class="metric-value" id="mCounts">0 / 0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Last RX SNR</div>
+        <div class="metric-value" id="mSnr">-- dB</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Last CFO</div>
+        <div class="metric-value" id="mCfo">-- Hz</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Sync / Overruns</div>
+        <div class="metric-value" id="mSync">-- / 0</div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="controls-row">
+        <div class="field">
+          <label>Quick ISM Band</label>
+          <div class="preset-btns">
+            <button class="preset" data-mhz="866" data-tx="30" data-rx="30">866.0 MHz (Cleanest)</button>
+            <button class="preset" data-mhz="433.92" data-tx="25" data-rx="30">433.92 MHz</button>
+            <button class="preset" data-mhz="2450" data-tx="50" data-rx="45">2450.0 MHz (High Gain)</button>
+            <button class="preset" data-mhz="5890" data-tx="45" data-rx="45">C-V2X 5890 MHz (5875–5905)</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="freqInput">Center Freq (MHz)</label>
+          <input id="freqInput" type="number" step="0.01" min="70" max="6000" value="866" style="width:120px" />
+        </div>
+        <div class="field" id="txGainField">
+          <label for="txGainInput">TX Gain (dB): <span id="txGainVal">30</span></label>
+          <input id="txGainInput" type="range" min="0" max="75" step="1" value="30" />
+        </div>
+        <div class="field" id="rxGainField">
+          <label for="rxGainInput">RX Gain (dB): <span id="rxGainVal">30</span></label>
+          <input id="rxGainInput" type="range" min="0" max="70" step="1" value="30" />
+        </div>
+        <button id="applyConfigBtn" class="primary">Apply RF Settings</button>
+      </div>
+      <div class="warn-note">Close-range (&lt; 1 m): keep TX Gain &le; 40 dB at 433/866 MHz. Higher bands (2450/5200 MHz) automatically need 50–60 dB due to path loss.</div>
+    </section>
+
+    <section class="grid" id="mainGrid">
+      <div class="panel" id="txPanel">
+        <div class="panel-header">
+          <div>
+            <h2>Transmit (SDR #1)</h2>
+            <div class="panel-sub" id="txLabel">TX/RX port · DBPSK RRC 62.5 kbaud</div>
+          </div>
+        </div>
+        <div class="compose">
+          <textarea id="msgInput" placeholder="Type a message and press Ctrl+Enter or click Send..."></textarea>
+          <div class="compose-actions">
+            <button id="pingBtn">Send Quick Test Ping</button>
+            <button id="sendBtn" class="primary">Send Message</button>
+          </div>
+        </div>
+        <div class="log-list" id="sentList">
+          <div class="empty">No messages sent yet.</div>
+        </div>
+      </div>
+
+      <div class="panel" id="rxPanel">
+        <div class="panel-header">
+          <div>
+            <h2>Receive (SDR #2)</h2>
+            <div class="panel-sub" id="rxLabel">TX/RX port · Live CRC-32 verified packets</div>
+          </div>
+        </div>
+        <div class="log-list" id="rxList">
+          <div class="empty">Listening over the air for packets...</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    let userEditedConfig = false;
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    el("txGainInput").addEventListener("input", () => {
+      userEditedConfig = true;
+      el("txGainVal").textContent = el("txGainInput").value;
+    });
+    el("rxGainInput").addEventListener("input", () => {
+      userEditedConfig = true;
+      el("rxGainVal").textContent = el("rxGainInput").value;
+    });
+    el("freqInput").addEventListener("input", () => { userEditedConfig = true; });
+
+    document.querySelectorAll(".preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el("freqInput").value = btn.dataset.mhz;
+        el("txGainInput").value = btn.dataset.tx;
+        el("txGainVal").textContent = btn.dataset.tx;
+        el("rxGainInput").value = btn.dataset.rx;
+        el("rxGainVal").textContent = btn.dataset.rx;
+        userEditedConfig = false;
+        applyConfig();
+      });
+    });
+
+    async function applyConfig() {
+      const freq_mhz = parseFloat(el("freqInput").value);
+      const tx_gain = parseFloat(el("txGainInput").value);
+      const rx_gain = parseFloat(el("rxGainInput").value);
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ freq_mhz, tx_gain, rx_gain }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert("Config error: " + (data.error || "failed"));
+        return;
+      }
+      userEditedConfig = false;
+      renderState(data.state);
+    }
+
+    el("applyConfigBtn").addEventListener("click", applyConfig);
+
+    async function sendText(msg) {
+      const trimmed = msg.trim();
+      if (!trimmed) return;
+      el("sendBtn").disabled = true;
+      try {
+        const res = await fetch("/api/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: trimmed, repeats: 3 }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert("Send failed: " + (data.error || "unknown error"));
+          return;
+        }
+        if (trimmed === el("msgInput").value.trim()) {
+          el("msgInput").value = "";
+        }
+        await refreshState();
+      } finally {
+        el("sendBtn").disabled = false;
+      }
+    }
+
+    el("sendBtn").addEventListener("click", () => sendText(el("msgInput").value));
+    el("pingBtn").addEventListener("click", () => {
+      const ts = new Date().toLocaleTimeString();
+      sendText("USRP-2900 ping @ " + ts);
+    });
+    el("msgInput").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && (ev.ctrlKey || !ev.shiftKey)) {
+        ev.preventDefault();
+        sendText(el("msgInput").value);
+      }
+    });
+
+    el("clearBtn").addEventListener("click", async () => {
+      await fetch("/api/clear", { method: "POST" });
+      await refreshState();
+    });
+
+    function renderState(s) {
+      const role = s.role || "both";
+      const isTx = role === "both" || role === "tx";
+      const isRx = role === "both" || role === "rx";
+
+      el("txPanel").style.display = isTx ? "flex" : "none";
+      el("rxPanel").style.display = isRx ? "flex" : "none";
+      el("txGainField").style.display = isTx ? "flex" : "none";
+      el("rxGainField").style.display = isRx ? "flex" : "none";
+      el("mainGrid").style.gridTemplateColumns = (isTx && isRx) ? "" : "1fr";
+
+      const online = s.status === "online";
+      const badge = el("statusBadge");
+      badge.className = "badge" + (online ? "" : " offline");
+      const modeTag = role === "both" ? (s.tdd_single ? "BOTH (1-USRP TDD)" : "BOTH (2-USRP)") : role.toUpperCase();
+      el("statusText").textContent = online ? `ONLINE (${modeTag})` : s.status.toUpperCase();
+      el("radioInfo").textContent =
+        `Mode: ${modeTag} | TX: ${s.tx_serial} | RX: ${s.rx_serial} | ${s.sample_rate_ksps} ksps` +
+        (s.error ? ` | Error: ${s.error}` : "");
+      el("txLabel").textContent = `Serial ${s.tx_serial} · TX/RX · Gain ${s.tx_gain} dB`;
+      el("rxLabel").textContent = `Serial ${s.rx_serial} · TX/RX · Gain ${s.rx_gain} dB`;
+
+      el("mFreq").textContent = `${s.freq_mhz} MHz`;
+      el("mCounts").textContent = `${s.sent_count} / ${s.rx_count}`;
+      el("mSnr").textContent = s.last_snr_db !== null ? `${s.last_snr_db} dB` : "-- dB";
+      el("mCfo").textContent = s.last_cfo_hz !== null ? `${s.last_cfo_hz > 0 ? "+" : ""}${s.last_cfo_hz} Hz` : "-- Hz";
+      el("mSync").textContent = `${s.last_sync !== null ? s.last_sync : "--"} / ${s.overruns}`;
+
+      if (!userEditedConfig) {
+        el("freqInput").value = s.freq_mhz;
+        el("txGainInput").value = s.tx_gain;
+        el("txGainVal").textContent = s.tx_gain;
+        el("rxGainInput").value = s.rx_gain;
+        el("rxGainVal").textContent = s.rx_gain;
+      }
+
+      document.querySelectorAll(".preset").forEach((btn) => {
+        btn.classList.toggle("active", Math.abs(parseFloat(btn.dataset.mhz) - s.freq_mhz) < 0.05);
+      });
+
+      const sent = [...s.sent].reverse();
+      el("sentList").innerHTML = sent.length
+        ? sent.map((m) => `
+            <div class="msg-item tx">
+              <div class="msg-meta">
+                <span>#${m.seq} · ${esc(m.time)}</span>
+                <span>${m.freq_mhz} MHz · ${m.bytes} B · TX ${m.tx_gain} dB</span>
+              </div>
+              <div class="msg-body">${esc(m.msg)}</div>
+            </div>`).join("")
+        : '<div class="empty">No messages sent yet.</div>';
+
+      const rec = [...s.received].reverse();
+      el("rxList").innerHTML = rec.length
+        ? rec.map((m) => `
+            <div class="msg-item rx">
+              <div class="msg-meta">
+                <span><span class="tag">CRC-32 OK</span> #${m.seq} · ${esc(m.time)}</span>
+                <span>SNR ${m.snr_db} dB · CFO ${m.cfo_hz > 0 ? "+" : ""}${m.cfo_hz} Hz · sync ${m.sync_corr}</span>
+              </div>
+              <div class="msg-body">${esc(m.msg)}</div>
+            </div>`).join("")
+        : '<div class="empty">Listening over the air for packets...</div>';
+    }
+
+    async function refreshState() {
+      try {
+        const res = await fetch("/api/state");
+        if (res.ok) {
+          renderState(await res.json());
+        }
+      } catch (_) {}
+    }
+
+    refreshState();
+    setInterval(refreshState, 400);
+  </script>
+</body>
+</html>

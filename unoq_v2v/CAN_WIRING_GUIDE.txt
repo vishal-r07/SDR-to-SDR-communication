@@ -1,0 +1,71 @@
+2-NANO + UNO Q #1 CAN BUS + USRP-2900 WIRING & RUN GUIDE
+==========================================================
+
+1. CAN BUS TOPOLOGY (ALL 3 NODES SHARE CANH, CANL, AND GND):
+   [Nano 1 + MCP2515 #1] ===(CANH / CANL)=== [Nano 2 + MCP2515 #2] ===(CANH / CANL)=== [Transceiver -> UNO Q #1]
+   - Keep 120-ohm termination jumper/resistor ON at the two ends of the bus
+     (MCP2515 #1 J1 jumper ON, and UNO Q transceiver 120-ohm ON; MCP2515 #2 J1 OFF).
+   - Connect a common GND wire between Nano 1, Nano 2, and UNO Q #1.
+
+2. NANO 1 WIRING (L298N 4-MOTOR ROVER + MCP2515 #1):
+   MCP2515 #1 -> Nano 1 (5V):
+     VCC -> 5V    GND -> GND    CS -> D10    SO (MISO) -> D12
+     SI (MOSI) -> D11   SCK -> D13   INT -> D2
+
+   L298N Motor Driver -> Nano 1:
+     ENA -> D5 (PWM)   IN1 -> D3   IN2 -> D4   (Left 2 motors in parallel on OUT1/OUT2)
+     ENB -> D6 (PWM)   IN3 -> D7   IN4 -> D8   (Right 2 motors in parallel on OUT3/OUT4)
+     L298N +12V -> Battery + (7.4V-12V)
+     L298N GND  -> Battery - AND Nano 1 GND (common ground!)
+
+3. NANO 2 WIRING (HEADLIGHT + WARNING LED + MCP2515 #2):
+   MCP2515 #2 -> Nano 2 (5V):
+     VCC -> 5V    GND -> GND    CS -> D10    SO (MISO) -> D12
+     SI (MOSI) -> D11   SCK -> D13   INT -> D2
+
+   LEDs (with 220-ohm series resistors to GND):
+     D4 -> Headlight LED (+) -> 220 ohm -> GND
+     D5 -> Warning LED (+)   -> 220 ohm -> GND
+     D6 -> Optional Active Buzzer / Siren (+) -> GND
+
+4. UNO Q #1 WIRING (1x CAN TRANSCEIVER):
+   - UNO Q FDCAN1 pins on the top digital header (3.3V logic, NOT 5V tolerant):
+     D4 = CAN_TX (FDCAN1_TX / PA12)
+     D5 = CAN_RX (FDCAN1_RX / PA11)
+   - If using 3.3V SN65HVD230 transceiver:
+     VCC -> 3.3V   GND -> GND   CTX (TXD) -> D4   CRX (RXD) -> D5
+     CANH -> Bus CANH   CANL -> Bus CANL
+   - Note: If using a 5V TJA1050/MCP2551 transceiver, use a 1k/2k
+     voltage divider on CRX -> D5 (5V -> 3.3V) to protect UNO Q's D5 pin.
+
+5. ARDUINO IDE SETUP:
+   - Install Library: "MCP_CAN_lib" by Cory J. Fowler (in Arduino IDE Library Manager).
+   - Flash `nano1_motor_ecu/nano1_motor_ecu.ino` to Nano 1.
+   - Flash `nano2_light_ecu/nano2_light_ecu.ino` to Nano 2.
+   - (If using UNO Q STM32 CAN-to-Serial bridge, flash `unoq_can_bridge_mcu/unoq_can_bridge_mcu.ino` to UNO Q MCU.)
+   - Note: If your blue MCP2515 board has a 16.000 MHz crystal instead of 8.000 MHz,
+     change `MCP_8MHZ` to `MCP_16MHZ` in both Nano sketches.
+
+6. SERIAL MONITOR COMMANDS (115200 baud):
+   - Nano 1 Serial Monitor:
+       N = Normal Driving (65 km/h, Brake OFF)
+       B = Emergency Brake (Motors Stop, Brake ON, -8.5 m/s^2, Nano 2 Warning LED blinks)
+       L = Turn Left      R = Turn Right      S = Stop (0 km/h)
+       E = Emergency Vehicle Siren Mode (95 km/h, Cat=EMERGENCY, Nano 2 Warning strobes)
+       D = Toggle Load Flag      G = Toggle NavIC Fix (FIX / NO_FIX)
+   - Nano 2 Serial Monitor:
+       H = Toggle Headlight      W = Manual Warning/Siren      A = Auto (CAN-driven)
+
+7. UNO Q #1 (TX) & UNO Q #2 / LAPTOP (RX) TERMINAL COMMANDS:
+   - UNO Q #1 (with SocketCAN `can0`):
+       sudo ip link set can0 up type can bitrate 500000
+       cd ~/Desktop/unoq_v2v
+       python3 unoq_can_tx.py --source socketcan --iface can0 --freq 5890e6 --tx-gain 55
+   - UNO Q #1 (with STM32 Serial bridge `/dev/ttyACM0` or `/dev/ttyHS1`):
+       cd ~/Desktop/unoq_v2v
+       python3 unoq_can_tx.py --source serial --port /dev/ttyACM0 --freq 5890e6 --tx-gain 55
+   - UNO Q #2 (RX):
+       cd ~/Desktop/unoq_v2v
+       python3 unoq_rx.py --freq 5890e6 --rx-gain 55
+   - Windows Laptop (RX):
+       python unoq_v2v\laptop_rx.py --freq 5890e6 --rx-gain 55
