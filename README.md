@@ -1,5 +1,10 @@
 # VEIL-X — Secure Direct V2V SDR Prototype & Dual-SDR Platform
 
+## Prototype demo
+
+<img width="1280" height="720" alt="image" src="https://github.com/user-attachments/assets/2e53a505-940d-4fe6-a483-037029014239" />
+**This was taken at IIITB during the commet hackathon conducted by Qualcomm**
+
 ## VEIL-X Distributed Two-UNO-Q Quick Start
 
 1. **Vehicle B (UNO Q #2 Receiver — start first):**
@@ -84,3 +89,5 @@ A full-stack Software Defined Radio (SDR) digital transceiver, DSP modem, and au
 - All software, DSP, packet protocol, impairment, API, file-transfer, and frontend build/unit tests were executed and verified.
 - Physical RF hardware tests (`Test 1`, `Test 2`, `Test 5`, `Test 6`) are implemented and ready, and report `HARDWARE UNAVAILABLE` until two physical SDRs are plugged in.
 "# SDR-to-SDR-communication" 
+- Knowing about the system specification is more important before doing any changes in the gain db. More gain without aditional power supply may lead to system damages and other issues.
+- Transmitting using SDR is not legal in many countries so make sure with your country laws and test this in a closed laborities.
